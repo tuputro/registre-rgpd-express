@@ -207,7 +207,15 @@ R.hors = hors;
 /* =====================================================================  PDF  ===================================================================== */
 const TH = { ink: '#121C46', muted: '#55608A', accent: '#1B3FC4', soft: '#E4F4EC', line: '#C5D0E6', onAccent: '#FFFFFF' }, BEURRE = '#FFF1BD', MENTHE = '#CDEBDD', NUIT = '#0F2378', METAL = '#8CC9B0';
 /* le moteur du kit, avec espaces insécables dans tous les textes */
-let ML; const moteur = () => ML || (ML = class extends root.Doc { str(s, x, y, o) { return super.str(R.nb(s == null ? '' : s), x, y, o); } block(s, x, y, w, o) { return super.block(R.nb(s == null ? '' : s), x, y, w, o); } measure(s, w, o) { return super.measure(R.nb(s == null ? '' : s), w, o); } text(s, o) { return super.text(R.nb(s), o); } list(a, o) { return super.list(a.filter(Boolean).map(R.nb), o); } table(t) { const n = c => c && typeof c === 'object' ? Object.assign({}, c, { text: R.nb(c.text == null ? '' : c.text) }) : R.nb(c == null ? '' : c); return super.table(Object.assign({}, t, { rows: t.rows.map(r => r.map(n)) })); } });
+let ML; const moteur = () => ML || (ML = class extends root.Doc {
+  ech(o, def) { const z = this.z || 1; return z === 1 ? o : Object.assign({}, o, { size: ((o && o.size) || def) * z }); }
+  str(s, x, y, o) { return super.str(R.nb(s == null ? '' : s), x, y, o); }
+  block(s, x, y, w, o) { return super.block(R.nb(s == null ? '' : s), x, y, w, this.ech(o, 10)); }
+  measure(s, w, o) { return super.measure(R.nb(s == null ? '' : s), w, this.ech(o, 10)); }
+  text(s, o) { return super.text(R.nb(s), this.ech(o, 10)); }
+  list(a, o) { return super.list(a.filter(Boolean).map(R.nb), this.ech(o, 10)); }
+  table(t) { const z = this.z || 1, n = c => c && typeof c === 'object' ? Object.assign({}, c, { text: R.nb(c.text == null ? '' : c.text) }) : R.nb(c == null ? '' : c); return super.table(Object.assign({}, t, { size: (t.size || 9) * z, py: (t.py || 5) * z, minH: (t.minH || 0) * z, rows: t.rows.map(r => r.map(n)) })); }
+});
 /* grille de cases : rows = [[{l:'libellé', t:'texte', w:fraction, fill}]] */
 const gm = (d, rows, W) => rows.map(r => { const sum = r.reduce((a, c) => a + (c.w || 1), 0); return { h: Math.max(...r.map(c => d.measure(c.t, W * (c.w || 1) / sum - 14, { size: 8.4, lh: 1.29 }) + (c.l ? 10 : 0))) + 8, r, sum }; });
 const grille = (d, rows, o = {}) => { const X = d.m.l, W = d.W, g = gm(d, rows, W); g.forEach(({ h, r, sum }) => { d.ensure(h); let x = X; r.forEach(c => { const w = W * (c.w || 1) / sum; if (c.fill) d.rect(x, d.y, w, h, { fill: c.fill }); let y = d.y + 4; if (c.l) { d.str(c.l, x + 7, y + 6.4, { size: 7.2, bold: true, color: TH.accent }); y += 10; } d.block(c.t, x + 7, y, w - 14, { size: 8.4, lh: 1.29, bold: c.bold }); if (x > X) d.line(x, d.y + 4, x, d.y + h - 4, { lw: .5 }); x += w; }); d.y += h; d.line(X, d.y, X + W, d.y, { lw: .5 }); }); d.y += o.after === undefined ? 12 : o.after; };
@@ -232,6 +240,14 @@ R.dossier = (s0, mark, opt = {}) => {
   d.sec = {};
   const T = (s, o) => d.text(s, Object.assign({ size: 9.6 }, o));
   const open = (id, land) => { const p = P.find(x => x.id === id); if (!p || (only && only !== id)) return false; if (only) { if (land) { d.pages.length = 0; d.addPage({ landscape: true }); } } else d.addPage({ landscape: !!land }); d.sec[id] = d.pages.length - 1; d.h1(p.titre); return true; };
+  /* une pièce ne doit pas finir par une page presque vide : on resserre (ou on desserre) un peu le texte et on recommence */
+  const piece = (id, land, corps) => {
+    const n0 = d.pages.length, o0 = d.outline.length, p0 = d.p, y0 = d.y, seule = only && n0 === 1; let fait = false;
+    for (const z of [1, .97, .94, .91, 1.05, 1.1, 0]) {
+      if (fait) { d.pages.length = n0; d.outline.length = o0; d.p = p0; d.y = y0; if (seule) { d.pages.length = 0; d.addPage(); } }
+      d.z = z || 1; if (!open(id, land)) return; corps(); fait = true; const a = d.sec[id], u = d.pages.slice(a).filter(p => !p.bare).length; if (!z || u < 2 || d.p.bare || (d.y - d.m.t) / (d.bottom - d.m.t) > .24) break;
+    } d.z = 1;
+  };
   const v = m.s.video || {};
 
   /* ---------- couverture ---------- */
@@ -266,26 +282,26 @@ R.dossier = (s0, mark, opt = {}) => {
   }
 
   /* ---------- 1. synthèse ---------- */
-  if (open('synthese')) {
+  piece('synthese', false, () => {
     grille(d, [[{ l: 'Responsable du traitement', t: m.nom, w: 1.4, bold: true }, { l: 'SIRET', t: m.siret || 'À compléter' }], [{ l: 'Adresse', t: m.adr || 'À compléter', w: 1.4 }, { l: 'Représentant', t: [m.resp, m.fonction].filter(Boolean).join(', ') || 'À compléter' }], [{ l: 'Contact pour les données', t: [m.mail, m.tel].filter(Boolean).join(' | ') || 'À compléter', w: 1.4 }, { l: 'Site internet', t: m.site || 'Aucun' }], [{ l: 'Activité', t: m.me.id === 'autre' ? 'Autre activité' : m.me.nom, w: 1.4 }, { l: 'Effectif', t: m.sal ? `${m.sal} salarié${m.sal > 1 ? 's' : ''}` : 'Aucun salarié' }], [{ l: 'Délégué à la protection des données', t: m.dpo ? [m.dpo.nom || 'Désigné', m.dpo.mail].filter(Boolean).join(' | ') : 'Aucun désigné. Obligatoire dans trois cas seulement : organisme public, suivi régulier de personnes à grande échelle, données sensibles à grande échelle.' }]].map(x => x));
     d.callout(m.regle.titre, m.regle.texte + ' Nous gardons donc le registre : c’est lui qui sert à écrire tout le reste.');
     d.h2('Vos fichiers, tiroir par tiroir');
     d.table({ size: 9, py: 5, cols: [{ w: .17, label: 'Tiroir', bold: true }, { w: .53, label: `Usage des données (${m.T.length} fiche${m.T.length > 1 ? 's' : ''} au registre)` }, { w: .3, label: 'Registre après Omnibus IV' }], rows: m.tiroirs.map(k => { const g = m.T.filter(t => t.tir === k), x = g.filter(t => t.apres !== 'facultatif'); return [m.lab(k), suite(g.map(t => t.nom)), x.length ? { text: (x.length < g.length ? 'Facultatif, sauf à examiner : ' : 'À examiner : ') + x.map(t => low(t.nom)).join(' ; '), fill: BEURRE } : 'Facultatif']; }) });
     src.add('omnibus').add('registre').add('dpo');
     if (m.exam.length) { d.h2('Points à examiner de près'); T('Une analyse d’impact (AIPD) est un examen écrit des risques. Elle est obligatoire quand un fichier peut présenter un risque élevé pour les personnes. Pour ces lignes, posez-vous la question et notez votre réponse.'); d.list(m.exam.map(t => `${t.nom}. ${t.exam}`), { size: 9.4 }); src.add('aipdoui').add('aipdnon'); }
-  }
+  });
 
   /* ---------- 2. plan d'actions ---------- */
-  if (open('plan')) {
+  piece('plan', false, () => {
     const A = R.actions(m), N = { 1: 'Cette semaine', 2: 'Ce mois-ci', 3: 'Ce trimestre' };
     T(`${A.length} actions, dans l’ordre d’urgence. Écrivez un nom et une date sur chaque ligne : c’est aussi votre preuve que le travail avance.`, { after: 8 });
     [1, 2, 3].forEach(p => { const a = A.filter(x => x.p === p); if (!a.length) return; d.ensure(110); d.h2(N[p]); const X = d.m.l, W = d.W, c1 = X + 24, w1 = W * .5, c2 = c1 + w1 + 12, w2 = W * .24, c3 = c2 + w2 + 12;
       a.forEach((x, i) => { const h1 = d.measure(x.t, w1, { size: 9.2, bold: true, lh: 1.28 }), h2 = d.measure(x.w, w2, { size: 8.4, lh: 1.35 }), h = Math.max(h1 + 12, h2, 31) + 9; if (!d.space(h)) d.addPage(); const y = d.y; if (i % 2 === 0) d.rect(X, y, W, h, { fill: '#F3FAF6' }); d.check(X + 7, y + 6.5, 10.5, { color: TH.accent }); d.block(x.t, c1, y + 5, w1, { size: 9.2, bold: true, lh: 1.28 }); d.str(ref(x.r), c1, y + 5 + h1 + 8.5, { size: 7.8, color: TH.accent, bold: true }); d.block(x.w, c2, y + 7, w2, { size: 8.4, lh: 1.35, color: TH.muted }); const lx = X + W - 8; d.str('Qui', c3, y + 15, { size: 7.4, color: TH.muted }); d.line(c3 + 26, y + 16, lx, y + 16); d.str('Fait le', c3, y + 33, { size: 7.4, color: TH.muted }); d.line(c3 + 26, y + 34, lx, y + 34); d.y += h; d.line(X, d.y, X + W, d.y, { lw: .5 }); });
       d.y += 10; });
-  }
+  });
 
   /* ---------- 3. registre ---------- */
-  if (open('registre')) {
+  piece('registre', false, () => {
     T(`Responsable du traitement : ${m.nom}${m.adr ? `, ${m.adr}` : ''}. Contact : ${m.contact}.${m.dpo ? ` Délégué : ${[m.dpo.nom, m.dpo.mail].filter(Boolean).join(', ') || 'désigné'}.` : ''} Chaque fiche décrit un usage des données. L’origine de chaque durée est indiquée : texte, CNIL, ou proposition à valider par vous.`, { after: 10 });
     const CIBLE = { clients: ['mfa', 'mdp', 'droits', 'sauv'], argent: ['mfa', 'sauv', 'droits', 'maj'], metier: ['papier', 'mdp', 'chiffre', 'verrou'], web: ['maj', 'mfa', 'sauv', 'mdp'], lieux: ['droits', 'depart', 'wifi', 'mdp'], equipe: ['papier', 'droits', 'depart', 'chiffre'], tiers: ['mfa', 'maj', 'sauv'], partout: ['droits', 'sauv', 'verrou'] };
     const secT = t => { const c = CIBLE[t.tir].map(k => m.mes.find(x => x.id === k)).filter(Boolean), f = c.filter(x => m.fait(x.id)); return (f.length ? suite(f.slice(0, 3).map(x => x.reg)) : 'Prévu : ' + low(suite(c.slice(0, 2).map(x => x.reg)))) + `. Détail : ${ref('securite').toLowerCase()}.`; };
@@ -297,26 +313,26 @@ R.dossier = (s0, mark, opt = {}) => {
       t.durs.forEach(x => x.s.forEach(k => src.add(k))); (t.src || []).forEach(k => src.add(k));
     });
     if (d.space(228)) { const y = d.y, W = d.W, L = [['À quoi ça sert', 'Ce qui vous y autorise', 'Personnes concernées'], ['Données', 'Qui y a accès'], ['Outils et prestataires', 'Hors Union européenne', 'Sécurité'], ['Durée d’usage courant', 'Archive à accès restreint', 'Origine de la durée']]; d.rect(d.m.l, y, W, 24, { stroke: METAL }); d.str('Nouvelle fiche :', d.m.l + 14, y + 16, { size: 10.5, bold: true, color: TH.muted }); d.str('un nouvel usage dans l’année ? Notez-le ici, puis mettez le dossier à jour.', d.m.l + 104, y + 16, { size: 8.6, color: TH.muted }); d.y += 24; L.forEach(r => { r.forEach((c, i) => { const w = W / r.length, x = d.m.l + i * w; d.rect(x, d.y, w, 46, { stroke: TH.line, lw: .5 }); d.str(c, x + 7, d.y + 10.5, { size: 7.2, bold: true, color: TH.muted }); }); d.y += 46; }); }
-  }
+  });
 
   /* ---------- registre du sous-traitant ---------- */
-  if (open('soustraitant', true)) {
+  piece('soustraitant', true, () => {
     T('Quand vous traitez des données pour le compte d’un client professionnel, vous êtes son sous-traitant. Ce registre-là est le vôtre : une ligne par client. La même règle Omnibus IV s’y applique.', { after: 8 });
     d.table({ size: 8.6, grid: 1, minH: 42, cols: [{ w: 1.1, label: 'Client (nom, contact, délégué éventuel)' }, { w: 1.3, label: 'Ce que vous faites pour lui' }, { w: 1, label: 'Données et personnes concernées' }, { w: 1, label: 'Vos propres prestataires' }, { w: .8, label: 'Hors UE et garantie' }, { w: .8, label: 'Contrat signé le' }, { w: .9, label: 'Fin : rendu ou détruit le' }], rows: Array.from({ length: 8 }, () => ['', '', '', '', '', '', '']) });
     d.callout('Ce que votre contrat doit prévoir', 'Objet et durée de la mission, types de données et de personnes, travail sur instructions écrites, confidentialité, mesures de sécurité, accord du client avant tout autre sous-traitant, aide aux demandes de droits, alerte rapide en cas d’incident, sort des données à la fin, preuves à la disposition du client.'); src.add('guidest').add('soustraitance');
-  }
+  });
 
   /* ---------- prestataires ---------- */
-  if (open('prestataires')) {
+  piece('prestataires', false, () => {
     T('Un sous-traitant travaille sur vos instructions : il vous faut un contrat écrit. Un responsable distinct répond lui-même de son fichier : citez-le dans votre politique, sans contrat de sous-traitance à demander.', { after: 8 });
     const L = { ue: 'Union européenne', hors: 'Hors Union européenne', nsp: 'À vérifier' };
     d.table({ size: 8.6, cols: [{ w: .25, label: 'Outil ou prestataire', bold: true }, { w: .14, label: 'Rôle' }, { w: .13, label: 'Données' }, { w: .34, label: 'À vérifier' }, { w: .14, label: 'Contrat reçu' }], rows: (m.outils.length ? m.outils : [{ o: { nom: 'Aucun outil déclaré', v: 'Complétez ce tableau si vous en utilisez un.', r: 'int' }, nom: '', lieu: 'ue' }]).map(o => [o.nom ? `${o.nom}\n${o.o.nom}` : o.o.nom, R.role[o.o.r], o.o.r === 'int' ? 'Chez vous' : { text: L[o.lieu], fill: o.lieu === 'ue' ? undefined : BEURRE }, o.o.v, o.o.r === 'st' || o.o.r === 'mix' ? (m.org('contrats') ? 'Déjà obtenu, date :' : '') : 'Sans objet']).concat(m.outils.length < 8 ? Array.from({ length: 3 }, () => ['Autre outil', '................', '................', 'À ajouter à la main si un outil manque.', '']) : []) });
     if (m.hors.length || m.nsp.length) { d.h2('Données hors de l’Union européenne'); T('Un transfert demande une garantie. Vérifiez dans l’ordre :'); d.list(['Le pays figure-t-il parmi ceux que la Commission européenne juge protecteurs (Royaume-Uni, Suisse, Canada pour les entreprises, Japon, Brésil depuis janvier 2026, entre autres) ?', 'Pour les États-Unis, le prestataire est-il inscrit au Data Privacy Framework ? La liste est publique : dataprivacyframework.gov.', 'À défaut, le contrat contient-il les clauses contractuelles types de la Commission européenne ?'], { ordered: true, size: 9.4 }); src.add('dpf').add('adequat'); }
     src.add('soustraitance');
-  }
+  });
 
   /* ---------- durées ---------- */
-  if (open('durees')) {
+  piece('durees', false, () => {
     T('« Usage courant » : l’équipe y a accès. « Archive » : dossier mis à part, ouvert seulement en cas de litige ou de contrôle. À la fin : suppression définitive ou anonymisation.', { after: 8 });
     d.table({ size: 8.5, cols: [{ w: .26, label: 'Document ou fichier', bold: true }, { w: .25, label: 'Usage courant' }, { w: .27, label: 'Archive' }, { w: .22, label: 'D’où vient la durée' }], rows: m.durees.map(x => [x.q, x.a, x.b || 'Aucune', x.perso ? { text: 'Fixée par vous', fill: BEURRE } : x.n === 'choix' ? { text: 'Proposition à valider par vous', fill: BEURRE } : x.n === 'loi' ? 'Texte : ' + x.ref : 'CNIL' + (x.ref ? ' ; ' + x.ref : '')]) });
     if (m.durees.some(x => x.n === 'choix')) T('Les lignes jaunes ne viennent d’aucun texte. Vous pouvez les changer : choisissez la durée dont vous avez vraiment besoin, et sachez l’expliquer.', { size: 9, color: TH.muted });
@@ -325,35 +341,35 @@ R.dossier = (s0, mark, opt = {}) => {
     d.list(q, { check: 1, size: 9.6 });
     d.table({ size: 9, grid: 1, minH: 26, cols: [{ w: .2, label: 'Tri fait le' }, { w: .25, label: 'Par' }, { w: .55, label: 'Ce qui a été supprimé' }], rows: [['', '', ''], ['', '', ''], ['', '', '']] });
     src.add('durees').add('docs');
-  }
+  });
 
   /* ---------- sécurité ---------- */
-  if (open('securite')) {
+  piece('securite', false, () => {
     const nf = m.mes.filter(x => m.fait(x.id)).length;
     T(`${nf} mesure${nf > 1 ? 's' : ''} sur ${m.mes.length} en place d’après vos réponses. Mettez ce tableau à jour à chaque progrès : il prouve que vous protégez les données.`, { after: 8 });
     d.table({ size: 8.9, cols: [{ w: .33, label: 'Mesure', bold: true }, { w: .12, label: 'État' }, { w: .39, label: 'Comment faire' }, { w: .16, label: 'Vérifié le' }], rows: m.mes.map(x => [x.nom, m.fait(x.id) ? 'En place' : { text: 'À faire', bold: true, fill: BEURRE }, m.fait(x.id) ? 'À recontrôler une fois par an.' : x.act, '']) });
     d.h2('Règles de la maison'); T('À lire avec toute personne qui touche aux données, même en remplacement.');
     d.list(['Je verrouille mon écran quand je m’éloigne et je ne prête pas mon mot de passe.', 'Je ne laisse ni fiche, ni cahier, ni écran visible depuis l’accueil.', m.sante ? 'Je parle d’un patient seulement avec ceux qui le soignent, jamais devant un autre patient.' : 'Je ne donne pas d’information sur une personne à quelqu’un d’autre, même un proche, sans son accord.', 'J’envoie un message groupé en copie cachée (Cci).', 'Avant un virement demandé par courriel ou un nouveau RIB, je rappelle la personne au numéro que je connais déjà.', m.outils.some(o => o.id === 'ia') ? 'Je ne colle aucune donnée de client dans un assistant d’intelligence artificielle grand public.' : '', 'Je signale tout de suite un vol, une perte ou un courriel mal adressé. Personne ne sera puni pour avoir prévenu.'].filter(Boolean), { size: 9.6 });
     src.add('securite').add('mdp');
-  }
+  });
 
   /* ---------- politique ---------- */
   const blocs = (B, z = 9.6) => B.forEach(b => { if (b.t === 'h') d.h2(b.s); else if (b.t === 'p') T(b.s, { size: z }); else if (b.t === 'l') { const w = (d.W - 16) / 2; if (b.i.length > 4 && b.i.every(x => d.measure(x, w - 14, { size: z }) <= z * 1.4 * 2 + 1)) { const k = Math.ceil(b.i.length / 2), H = i => Math.max(...[b.i[i], b.i[i + k]].map(x => x ? d.measure(x, w - 14, { size: z, lh: 1.35 }) : 0)) + 2.5; for (let i = 0; i < k; i++) { const h = H(i); d.ensure(h); [b.i[i], b.i[i + k]].forEach((x, c) => { if (!x) return; const X = d.m.l + c * (w + 16); d.circle(X + 3.5, d.y + z * .68, 1.7, { fill: TH.accent }); d.block(x, X + 14, d.y, w - 14, { size: z, lh: 1.35 }); }); d.y += h; } d.y += 5; } else d.list(b.i, { size: z }); } else d.table({ size: 8.8, cols: b.head.map((l, i) => ({ w: b.head.length > 3 ? [.24, .27, .22, .27][i] : .33, label: l, bold: !i })), rows: b.rows }); });
-  if (open('politique')) {
+  piece('politique', false, () => {
     T(m.a('site') ? `Texte à publier sur une page de votre site${m.lienPol ? `, par exemple ${m.lienPol}` : ''}. Il est aussi fourni en page web et en texte à copier.` : 'Texte à tenir à disposition à l’accueil, ou à envoyer à toute personne qui le demande.', { size: 9, color: TH.muted, after: 8 });
     blocs(R.politique(m)); src.add('informer');
     if (m.a('site')) src.add('cookies').add('audience');
-  }
+  });
 
   /* ---------- mentions ---------- */
-  if (open('mentions')) {
+  piece('mentions', false, () => {
     T('Chaque texte est court exprès : il dit l’essentiel au bon endroit et renvoie vers la politique complète. Recopiez-le tel quel ou adaptez les mots entre crochets.', { after: 8 });
     R.mentions(m).forEach(x => { const h = 34 + d.measure(x.texte, d.W - 28, { size: 9.4, lh: 1.42 }) + 14; d.ensure(h + 4); d.str(x.titre, d.m.l, d.y + 11, { size: 11, bold: true }); d.str(x.ou, d.m.l, d.y + 24, { size: 8.4, color: TH.muted }); const y = d.y + 31, hh = h - 34; d.rect(d.m.l, y, d.W, hh, { fill: TH.soft, radius: 3 }); d.rect(d.m.l, y, 4, hh, { fill: TH.accent }); d.block(x.texte, d.m.l + 16, y + 6, d.W - 28, { size: 9.4, lh: 1.42 }); d.y = y + hh + 14; });
     src.add('informer'); if (m.a('prospection')) src.add('prospection').add('tel');
-  }
+  });
 
   /* ---------- salariés ---------- */
-  if (open('equipe')) {
+  piece('equipe', false, () => {
     const E = m.T.filter(t => t.pub === 'equipe');
     T(`${m.nom} utilise des informations sur vous pour gérer votre contrat de travail. Cette note dit lesquelles, pourquoi, qui y accède et combien de temps elles sont gardées.`, { after: 8 });
     d.table({ size: 8.6, cols: [{ w: .24, label: 'Usage', bold: true }, { w: .28, label: 'Ce qui l’autorise' }, { w: .24, label: 'Qui y accède' }, { w: .24, label: 'Durée' }], rows: E.map(t => [t.nom, cap(sansArt(t.base)), suite(t.dest).replace(/\s;/g, ','), t.durs.map(x => x.a + (x.b ? ` ; archive ${low(x.b)}` : '')).slice(0, 2).join('. ')]) });
@@ -363,20 +379,20 @@ R.dossier = (s0, mark, opt = {}) => {
     if (n.length) { d.h2('Cas particuliers'); d.list(n, { size: 9.6 }); }
     d.h2('Vos droits'); T(`Vous pouvez demander à voir votre dossier, à faire corriger une erreur, à faire effacer ce qui n’a plus lieu d’être ou vous opposer à un usage fondé sur l’intérêt légitime. Écrivez ${m.ecrire.replace('par courriel ', '')}. Réponse sous un mois. En cas de désaccord : cnil.fr/fr/plaintes, 3 place de Fontenoy, 75007 Paris.`);
     d.h2('Remise de la note'); const nr = Math.min(14, Math.max(3, m.sal)); d.table({ size: 9, grid: 1, minH: 25, cols: [{ w: .45, label: 'Nom et prénom' }, { w: .2, label: 'Date' }, { w: .35, label: 'Signature' }], rows: Array.from({ length: nr }, () => ['', '', '']) }); src.add('rh');
-  }
+  });
 
   /* ---------- caméras ---------- */
-  if (open('affiche')) {
+  piece('affiche', false, () => {
     const j = +v.jours || 0;
     d.kv([['Nombre de caméras', v.nb ? String(v.nb) : 'À compléter'], ['Zones filmées', (v.zones || '').trim() || 'À compléter'], ['Lieu ouvert au public', v.public === false ? 'Non' : 'Oui'], ['Durée d’enregistrement', j ? j + ' jours' : 'À fixer, un mois au plus'], ['Autorisation préfectorale', v.public === false ? 'Non nécessaire pour un lieu fermé au public' : v.autor === 'oui' ? `Obtenue${v.ref ? `, référence ${v.ref}` : ', référence à noter'}` : v.autor === 'encours' ? 'Demande en cours' : 'À demander avant de filmer']]);
     d.h2('Les règles à respecter'); d.list([v.public === false ? 'Lieu fermé au public : pas d’autorisation à demander. L’affichette et l’information des salariés restent dues.' : 'Lieu ouvert au public : autorisation du préfet avant la mise en service (préfet de police à Paris). Les commerçants préviennent aussi le maire.', 'Filmer les entrées, la caisse, les rayons, la réserve. Jamais les toilettes, les cabines d’essayage, la salle de pause, la voie publique au-delà des abords immédiats.', 'Ne pas filmer un salarié en continu à son poste, sauf circonstance particulière (manipulation d’argent, par exemple, en filmant la caisse plutôt que la personne).', 'Limiter les images à une ou deux personnes désignées. Pas de visionnage libre sur les téléphones.', 'Garder les images un mois au plus. En cas d’incident, extraire la séquence utile et la remettre aux forces de l’ordre.', 'Consulter le comité social et économique avant l’installation, s’il existe.', 'Les caméras sont-elles nombreuses, ou le lieu très fréquenté ? Examinez si une analyse d’impact s’impose.'], { size: 9.5 });
     d.h2('Personnes autorisées à voir les images'); d.table({ size: 9, grid: 1, minH: 26, cols: [{ w: .4, label: 'Nom' }, { w: .35, label: 'Fonction' }, { w: .25, label: 'Autorisée le' }], rows: [['', '', ''], ['', '', '']] });
     src.add('video').add('videotravail').add('videosp');
     affiche(d, m);
-  }
+  });
 
   /* ---------- demandes ---------- */
-  if (open('demandes')) {
+  piece('demandes', false, () => {
     T('Un client, un salarié ou un candidat vous écrit au sujet de ses données. Il n’a pas à dire « RGPD » ni à se justifier.', { after: 6 });
     d.list(['Noter la date de réception dans le registre des demandes : le délai part de là.', 'Vérifier l’identité par un moyen simple : numéro de client, adresse connue, rappel téléphonique. Pièce d’identité seulement en cas de doute réel, puis destruction.', 'Chercher partout : logiciel, messagerie, téléphone, papier, prestataires.', 'Masquer ce qui concerne d’autres personnes.', 'Répondre par écrit, gratuitement, et garder une copie de la réponse.'], { ordered: true, size: 9.6 });
     d.table({ size: 8.9, cols: [{ w: .3, label: 'Situation', bold: true }, { w: .7, label: 'Délai' }], rows: [['Cas général', '1 mois à compter de la réception'], ['Demande complexe ou nombreuse', '2 mois de plus, si vous prévenez la personne pendant le premier mois en expliquant pourquoi'], ...(m.sante ? [['Dossier de santé', '8 jours, et pas avant 48 heures ; 2 mois si les informations ont plus de cinq ans']] : []), ['Vous ne répondez pas', 'La personne peut saisir la CNIL']] });
@@ -388,10 +404,10 @@ R.dossier = (s0, mark, opt = {}) => {
     let_('Effacement accepté, avec une exception légale', `Bonjour,\nVos données ont été supprimées de notre fichier le [date]. Nous gardons seulement [vos factures], parce que la loi nous impose de les conserver [10 ans]. Elles sont archivées et ne servent à rien d’autre.\n${sig}`);
     let_('Refus motivé', `Bonjour,\nNous ne pouvons pas répondre favorablement à votre demande du [date], pour cette raison : [raison précise]. Vous pouvez contester ce refus auprès de la CNIL (cnil.fr/fr/plaintes) ou devant un juge.\n${sig}`);
     src.add('acces').add('droits').add('plainte');
-  }
+  });
 
   /* ---------- violation ---------- */
-  if (open('violation')) {
+  piece('violation', false, () => {
     T(`Une violation, c’est une donnée perdue, volée, modifiée ou vue par la mauvaise personne. Chez vous, par exemple : ${m.incident}.`, { after: 8 });
     const etape = (t, a) => { d.ensure(60); const y0 = d.y; etiquette(d, d.m.l, d.y, 104, 22, t, { stroke: TH.accent, fill: '#FFE58A' }); const l = d.m.l; d.m.l += 118; const y = d.y; d.list(a, { size: 9.5, after: 0 }); d.m.l = l; d.y = Math.max(d.y, y0 + 28) + 8; d.line(d.m.l, d.y - 4, d.m.l + d.W, d.y - 4, { lw: .5 }); };
     etape('Tout de suite', ['Noter l’heure : le délai de 72 heures part du moment où vous êtes raisonnablement certain qu’un incident a touché des données.', 'Arrêter la fuite : débrancher l’appareil du réseau sans l’éteindre, changer les mots de passe depuis un autre appareil, rappeler le courriel, bloquer le téléphone volé.', 'Prévenir la personne qui dirige et le prestataire concerné.']);
@@ -402,18 +418,18 @@ R.dossier = (s0, mark, opt = {}) => {
     d.table({ size: 9, cols: [{ w: .4, label: 'Risque pour les personnes', bold: true }, { w: .2, label: 'Votre registre' }, { w: .2, label: 'La CNIL' }, { w: .2, label: 'Les personnes' }], rows: [['Aucun risque. Exemple : ordinateur volé, disque chiffré, sauvegarde disponible.', 'Oui', 'Non', 'Non'], ['Un risque. Exemple : liste de noms et de courriels envoyée au mauvais destinataire.', 'Oui', { text: 'Oui, 72 heures', bold: true }, 'Non, sauf choix de votre part'], ['Un risque élevé. Exemple : ' + (m.sante ? 'dossiers de soins, ' : '') + 'pièces d’identité, RIB, mots de passe ou codes d’accès.', 'Oui', { text: 'Oui, 72 heures', bold: true }, { text: 'Oui, au plus vite', bold: true, fill: BEURRE }]] });
     d.h2('Message aux personnes touchées'); d.callout('', `Bonjour,\nLe [date], [ce qui s’est passé en une phrase simple]. Les informations concernées sont : [liste]. Nous avons [mesures prises]. Ce que cela peut entraîner : [courriels frauduleux, tentative d’usurpation]. Nous vous conseillons de [changer votre mot de passe, surveiller votre compte, vous méfier des messages qui citent notre nom]. Votre contact : ${[m.resp, m.mail || m.tel].filter(Boolean).join(', ') || '[nom et téléphone]'}.\n${m.nom}`);
     src.add('violation').add('notifier').add('cyber17').add('plainte72');
-  }
+  });
 
   /* ---------- registres vierges ---------- */
-  if (open('vierges', true)) {
+  piece('vierges', true, () => {
     d.h2('Registre des violations de données'); T('À remplir pour chaque incident, même sans notification à la CNIL. Ce registre reste obligatoire quelle que soit votre taille.', { after: 6 });
     d.table({ size: 8.3, grid: 1, minH: 52, cols: [{ w: .8, label: 'Découvert le, à' }, { w: 1.5, label: 'Ce qui s’est passé' }, { w: 1, label: 'Personnes touchées (qui, combien)' }, { w: 1, label: 'Données touchées' }, { w: 1.1, label: 'Conséquences probables' }, { w: 1.2, label: 'Mesures prises' }, { w: 1, label: 'CNIL prévenue le, ou pourquoi non' }, { w: 1, label: 'Personnes prévenues le, ou pourquoi non' }], rows: Array.from({ length: 6 }, () => Array(8).fill('')) });
     d.addPage({ landscape: true }); d.h2('Registre des demandes'); T('Une ligne par demande. L’échéance est la date de réception plus un mois.', { after: 6 });
     d.table({ size: 8.3, grid: 1, minH: 35, cols: [{ w: .8, label: 'Reçue le' }, { w: 1.3, label: 'Demandeur' }, { w: 1.4, label: 'Demande (accès, correction, effacement, opposition…)' }, { w: .8, label: 'Échéance' }, { w: .8, label: 'Répondu le' }, { w: 1.8, label: 'Réponse donnée, pièces gardées et pourquoi' }], rows: Array.from({ length: 9 }, () => Array(6).fill('')) });
-  }
+  });
 
   /* ---------- validation ---------- */
-  if (open('sources')) {
+  piece('sources', false, () => {
     T(`J’ai relu ce dossier. Il décrit ce que fait réellement ${m.nom}. Je le tiens à jour et je le montre à la CNIL si elle le demande.`, { after: 10 });
     d.signatures([{ title: 'Le responsable', sub: [m.resp, m.fonction].filter(Boolean).join(', ').slice(0, 90) || 'Nom, date et signature' }, { title: 'La personne chargée des données', sub: m.dpo ? (m.dpo.nom || 'Délégué à la protection des données') : 'Si ce n’est pas la même. Nom, date, signature' }], 76);
     ['obligations', 'arnaques'].forEach(k => src.add(k)); const SR = [...src].map(k => R.src[k]).filter(Boolean), cw = (d.W - 18) / 2, SL = []; for (let i = 0; i < SR.length; i += 2) { const duo = SR.slice(i, i + 2); SL.push([duo, Math.max(...duo.map(x => d.measure(`${x.o} : ${x.t}`, cw - 10, { size: 7.6, lh: 1.25 }))) + 3.5]); }
@@ -421,7 +437,7 @@ R.dossier = (s0, mark, opt = {}) => {
     if (!d.space(200 + SL.reduce((a, x) => a + x[1], 0))) d.addPage(); d.h2('Suivi des versions'); d.table({ size: 9, grid: 1, minH: 22, cols: [{ w: .2, label: 'Date' }, { w: .55, label: 'Ce qui change' }, { w: .25, label: 'Par' }], rows: [[fdate(m.date), 'Première version', m.resp.slice(0, 60)], ['', '', ''], ['', '', '']] });
     d.h2('Sources utilisées'); T(`Vérifiées le ${fdate(R.maj)}. Une règle peut changer après cette date : les liens mènent aux pages à jour.`, { size: 8.8, color: TH.muted });
     SL.forEach(([duo, hh]) => { d.ensure(hh); duo.forEach((x, k) => { const X = d.m.l + k * (cw + 18); d.circle(X + 2.5, d.y + 5, 1.4, { fill: TH.accent }); d.block(`${x.o} : ${x.t}`, X + 10, d.y, cw - 10, { size: 7.6, lh: 1.25, color: TH.accent }); d.link(X + 10, d.y, cw - 10, hh - 3, x.u); }); d.y += hh; });
-  }
+  });
 
   /* sommaire, une fois les pages connues */
   if (!only) { const keep = d.p; d.p = d._som.page; let y = d._som.y; P.forEach(p => { const n = String(d.sec[p.id] + 1), t = p.titre, x2 = d.p.w - 46; d.rect(46, y, 46, 15, { stroke: TH.accent, lw: .8, radius: 2, fill: '#FFFFFF' }); d.str('Pièce ' + p.n, 69, y + 10.6, { size: 7.8, bold: true, align: 'center', color: TH.accent }); d.str(t, 102, y + 11, { size: 10.5 }); d.str(n, x2, y + 11, { size: 10.5, bold: true, align: 'right' }); d.line(108 + d.textWidth(t, 10.5), y + 10, x2 - 10 - d.textWidth(n, 10.5, true), y + 10, { dash: 1.5, lw: .6 }); y += 20; }); d.p = keep; }
@@ -445,7 +461,7 @@ function affiche(d, m) {
   put(pub ? 'Lieu sous vidéoprotection' : 'Lieu sous vidéosurveillance', { size: 33, bold: true, color: TH.accent }); yy += 10;
   put('Les caméras protègent les personnes et les biens. Les images peuvent servir en cas de vol, de dégradation ou d’agression.', { size: 14, lh: 1.35 }); yy += 20;
   const box = (t, s) => { const bh = d.measure(s, W - 156, { size: 12.5, lh: 1.38 }) + 22; d.rect(L, yy, W, bh, { fill: TH.soft, radius: 3 }); d.block(t, L + 12, yy + 11, 124, { size: 12.5, lh: 1.35, bold: true, color: TH.accent }); d.block(s, L + 144, yy + 11, W - 156, { size: 12.5, lh: 1.38 }); yy += bh + 8; };
-  box('Durée', `Images gardées ${v.jours ? Math.min(+v.jours, 9999) + ' jours' : '...... jours'}, puis effacées. Plus longtemps seulement en cas de procédure.`);
+  box('Durée', `Images gardées ${v.jours && v.jours <= 31 ? v.jours + ' jours' : '...... jours'}, puis effacées. Plus longtemps seulement en cas de procédure.`);
   box('Responsable', `${m.nom}${m.resp ? ', ' + m.resp : ''}. Téléphone : ${m.tel || '................................'}`);
   box('Vos droits', `Vous pouvez demander à voir les images où vous apparaissez, les faire effacer ou vous opposer, ${m.ecrire}.`);
   box('Réclamation', 'CNIL, 3 place de Fontenoy, 75007 Paris. cnil.fr/fr/plaintes');

@@ -1,6 +1,6 @@
 // node tools/build.mjs : assemble toutes les pages .html, les pages d'exemple (assets/pages) et le favicon.
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
-import { marque, favicon, scene } from './illus.mjs'; import { guides as G } from './guides.mjs'; import { pages as P, VUES, final } from './pages.mjs';
+import { marque, marqueClaire, favicon, scene } from './illus.mjs'; import { guides as G } from './guides.mjs'; import { pages as P, VUES, final } from './pages.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), req = createRequire(root + '/js/x.js'); process.chdir(root);
 globalThis.Doc = req(root + '/kit/pdf.js'); globalThis.RGPD = req(root + '/js/data.js'); req(root + '/js/doc.js'); const R = globalThis.RGPD, regle = R.regle(), guides = G(R.omnibus, R.fdate);
 
@@ -14,7 +14,7 @@ const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const NAV = [['exemple', 'Exemple'], ['outils', 'Outils gratuits'], ['guides', 'Guides'], ['aide', 'Aide']];
 const haut = p => `<a class="saut" href="#contenu">Aller au contenu</a>
 <header class="haut" data-header><div class="w"><a class="logo" href="index.html" aria-label="Registre RGPD Express, accueil">${marque}<span>Registre RGPD<br>Express</span></a><button class="burger" type="button" data-menu aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button><nav class="nav" id="menu" data-nav aria-label="Navigation principale">${NAV.map(([f, l]) => `<a href="${f}.html"${p.onglet === f ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<a class="k-btn" href="creer.html">Créer mon dossier</a></nav></div></header>`;
-const pied = `<footer class="pied"><div class="w"><div class="cols"><div><a class="logo" href="index.html">${marque}<span>Registre RGPD<br>Express</span></a><p style="margin-top:1rem">Service privé d’aide à la rédaction, sans lien avec la CNIL ni l’État. Le responsable de l’entreprise relit, adapte et signe.</p></div>
+const pied = `<footer class="pied"><div class="w"><div class="cols"><div><a class="logo" href="index.html">${marqueClaire}<span>Registre RGPD<br>Express</span></a><p style="margin-top:1rem">Service privé d’aide à la rédaction, sans lien avec la CNIL ni l’État. Le responsable de l’entreprise relit, adapte et signe.</p></div>
 <div><h2>Le service</h2><ul><li><a href="creer.html">Créer mon dossier</a></li><li><a href="exemple.html">Voir un exemple</a></li><li><a href="index.html#prix">Prix</a></li><li><a href="retrouver.html">Retrouver mon achat</a></li><li><a href="aide.html">Aide</a></li></ul></div>
 <div><h2>Guides</h2><ul>${guides.map(g => `<li><a href="${g.f}.html">${g.lien || g.h1}</a></li>`).slice(0, 6).join('')}</ul></div>
 <div><h2>Outils gratuits</h2><ul><li><a href="test-rgpd.html">Test en dix questions</a></li><li><a href="durees-conservation.html">Durées de conservation</a></li><li><a href="mention-formulaire.html">Mention de formulaire</a></li></ul></div></div>

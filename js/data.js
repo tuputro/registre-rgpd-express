@@ -430,7 +430,7 @@ R.orga = [
 R.lieux = [{ v: 'ue', label: 'France ou Union européenne' }, { v: 'hors', label: 'En dehors de l’Union européenne' }, { v: 'nsp', label: 'Je ne sais pas' }];
 
 /* espaces insécables devant la ponctuation double, dans tous les textes */
-R.nb = x => String(x).replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (ans?|mois|jours?|heures?|euros|h)\b/g, '$1\u00a0$2');
+R.nb = x => String(x).replace(/(\d) (\d{3})(?!\d)/g, '$1\u00a0$2').replace(/(\d|1er) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b/g, '$1\u00a0$2').replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (ans?|mois|jours?|heures?|euros|h)\b/g, '$1\u00a0$2');
 const deep = o => { for (const k in o) { const v = o[k]; if (typeof v === 'string') { if (k !== 'u' && k !== 'm') o[k] = R.nb(v); } else if (v && typeof v === 'object') deep(v); } };
 ['src', 'durees', 'T', 'outils', 'metiers', 'mesures', 'orga'].forEach(k => deep(R[k]));
 root.RGPD = R; if (typeof module !== 'undefined' && module.exports) module.exports = R;
