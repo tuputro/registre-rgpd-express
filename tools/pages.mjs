@@ -16,19 +16,20 @@ export const FAQ = regle => [
   ['Dois-je nommer un délégué à la protection des données ?', '<p>Rarement. C’est obligatoire pour un organisme public, pour une activité qui suit des personnes à grande échelle, ou pour une activité centrée sur des données sensibles à grande échelle. Si vous en avez un, ses coordonnées entrent dans le dossier.</p>'],
   ['Que contient le fichier « page web » ?', '<p>Votre politique de confidentialité prête à publier, dans un fichier HTML simple. Vous pouvez aussi la copier en texte et la coller dans Wix, WordPress ou l’outil de votre agence.</p>'],
   ['Ce service convient-il à une grande structure ?', '<p>Non. Il est prévu pour moins de 250 personnes. Au-delà, ou si vous traitez beaucoup de données sensibles, faites-vous accompagner par un délégué ou un avocat.</p>'],
+  ['Puis-je l’imprimer sans vider mes cartouches ?', '<p>Oui. Le dossier et l’affichette caméras existent aussi en version économe en encre : fonds blancs, dessins au trait, mêmes textes. Vous choisissez à la dernière étape, et vous pouvez télécharger les deux.</p>'],
   ['Puis-je avoir une facture ?', '<p>Oui. Stripe vous l’envoie par courriel après le paiement, avec votre numéro de TVA si vous l’indiquez.</p>']
 ];
 
 const PIECES = [
   ['plan', 'Plan d’actions', 'Ce qu’il reste à faire chez vous, dans l’ordre d’urgence, avec une case à cocher.'],
   ['registre', 'Registre des traitements', 'Une fiche par usage : but, base légale, données, accès, durée et origine de la durée.'],
-  ['prestataires', 'Outils et prestataires', 'Qui fait quoi avec vos données, et quel contrat réclamer.'],
-  ['durees', 'Durées et tri annuel', 'Combien de temps garder chaque document, et la liste de contrôle du grand tri.'],
+  ['prestataires', 'Outils et prestataires', 'Qui fait quoi avec vos données, et le message pour réclamer les contrats manquants.'],
+  ['durees', 'Durées et tri annuel', 'Combien de temps garder chaque document, et où chercher le jour du grand tri.'],
   ['politique', 'Politique de confidentialité', 'À publier sur votre site. Fournie aussi en page web et en texte à copier.'],
   ['mentions', 'Mentions à recopier', 'Les phrases pour vos formulaires, vos fiches, vos bons et votre signature de courriel.'],
   ['equipe', 'Information des salariés', 'La note à remettre, avec la feuille de signature.'],
-  ['affichette', 'Affichette caméras', 'Prête à imprimer et à poser à l’entrée, si vous filmez.'],
-  ['demandes', 'Répondre à une demande', 'Les délais, ce que l’on peut refuser et quatre réponses prêtes à adapter.'],
+  ['affichette', 'Affichette caméras', 'À poser à l’entrée si vous filmez. En couleur, ou au trait pour ménager l’encre.'],
+  ['demandes', 'Répondre à une demande', 'Les délais, ce que l’on peut refuser et six réponses prêtes à adapter.'],
   ['violation', 'Les 72 premières heures', 'La marche à suivre en cas de vol, de piratage ou d’erreur d’envoi.']
 ];
 export const VUES = PIECES.map(p => p[0]);
@@ -83,12 +84,12 @@ export const accueil = (R, regle) => {
 <div class="vue" id="vue" role="tabpanel" aria-labelledby="t-plan" tabindex="0"><figure><img src="assets/pages/plan.svg" alt="Page « Plan d’actions » du dossier d’exemple" width="595" height="842" loading="lazy"><figcaption>Exemple fictif. <a href="exemple.html">Feuilleter le dossier entier</a></figcaption></figure></div></div></div></section>
 
 <section class="sec cobalt mur"><div class="w"><h2 data-reveal="up">${n} métiers déjà préparés</h2><p class="chapo" style="margin-top:1rem">Un kiné ne garde pas les mêmes données qu’un garagiste. Ouvrez votre tiroir : vous y trouvez les usages, les durées et les points de vigilance de votre métier.</p>
-<ul class="tiroirs" data-stagger="22" data-kind="scale">${R.metiers.map(m => `<li><a class="tir" href="creer.html?metier=${m.id}"><span><b class="etiq">${m.nom}</b><small>${m.id === 'autre' ? 'Une base générale à ajuster : ouvrez les tiroirs qui vous concernent' : m.ex[0].toUpperCase() + m.ex.slice(1)}</small></span></a></li>`).join('')}</ul></div></section>
+<ul class="tiroirs" data-stagger="22" data-kind="scale">${R.metiers.map(m => `<li><a class="tir" href="creer.html?metier=${m.id}"><span><b class="etiq">${m.nom.replace('bien-être', 'bien-\u2060être')}</b><small>${m.id === 'autre' ? 'Une base générale à ajuster : ouvrez les tiroirs qui vous concernent' : m.ex[0].toUpperCase() + m.ex.slice(1)}</small></span></a></li>`).join('')}</ul></div></section>
 
 <section class="sec"><div class="w"><h2 data-reveal="blur">Trois outils gratuits, sans inscription</h2><div class="outils trio" style="margin-top:2.4rem">${OUTILS.map(o => carteOutil(o)).join('')}</div></div></section>
 
 <section class="sec menthe" id="prix"><div class="w"><div class="offre"><div class="carton" data-reveal="scale"><span class="montant" data-prix="complet">59 €</span><p>Un paiement, un dossier, 12 mois de modifications.</p><a class="k-btn grand" href="creer.html">Commencer mon dossier</a><p class="petit">Vous voyez tout avant de payer. Remboursé sur demande pendant 30 jours.</p></div>
-<div><h2>Ce que vous recevez</h2><ul class="liste" data-stagger="60" data-kind="left"><li>Le dossier PDF complet, daté, prêt à signer</li><li>La politique de confidentialité en PDF, en page web et en texte à copier</li><li>Les mentions pour vos formulaires, vos fiches et vos courriels</li><li>Le registre dans un tableur que vous pouvez modifier</li><li>L’affichette caméras et la note aux salariés, si vous êtes concerné</li><li>Toutes les nouvelles versions pendant 12 mois</li></ul></div></div>
+<div><h2>Ce que vous recevez</h2><ul class="liste" data-stagger="60" data-kind="left"><li>Le dossier PDF complet, daté, prêt à signer</li><li>La politique de confidentialité en PDF, en page web et en texte à copier</li><li>Les mentions pour vos formulaires, vos fiches et vos courriels</li><li>Le registre dans un tableur que vous pouvez modifier</li><li>L’affichette caméras et la note aux salariés, si vous êtes concerné</li><li>Une seconde version à imprimer, économe en encre</li><li>Toutes les nouvelles versions pendant 12 mois</li></ul></div></div>
 <div class="defil" tabindex="0" role="region" aria-label="Comparer les solutions"><table class="compare"><thead><tr><th scope="col"><span class="sr">Critère</span></th><th scope="col">Modèle gratuit de la CNIL</th><th scope="col" class="nous">Ce service</th><th scope="col">Avocat ou délégué externe</th></tr></thead><tbody>
 <tr><th scope="row">Prix</th><td>Gratuit</td><td class="nous"><span data-prix="complet">59 €</span> une fois</td><td>Sur devis</td></tr>
 <tr><th scope="row">Vous recevez</th><td>Un tableur de registre à remplir, des guides</td><td class="nous">Un dossier rédigé selon votre métier et vos réponses</td><td>Un audit, des conseils, un suivi</td></tr>

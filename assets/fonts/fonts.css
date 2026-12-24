@@ -1,1 +1,2 @@
-@font-face{font-family:"Archivo";src:url("archivo.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("instrument-sans.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans secours";src:local("Arial"),local("Liberation Sans");size-adjust:98%;ascent-override:99%;descent-override:25%;line-gap-override:0%}

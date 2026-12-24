@@ -5,7 +5,8 @@ const r = (x, y, w, h, f, rx = 0, extra = '') => `<rect x="${x}" y="${y}" width=
 const c = (x, y, q, f, extra = '') => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}" ${extra}/>`;
 const p = (d, f = 'none', extra = '') => `<path d="${d}" fill="${f}" ${extra}/>`;
 const st = (col, w) => `stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
-const t = (x, y, s, z, f = N, a = 'middle', w = 700) => `<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${a}">${s}</text>`;
+/* textes des dessins : chasse étroite, comme sur les étiquettes de classeur */
+const t = (x, y, s, z, f = N, a = 'middle', w = 660) => `<text x="${x}" y="${y}" font-size="${+(z * 1.08).toFixed(2)}" font-weight="${w}" fill="${f}" text-anchor="${a}" style="font-stretch:80%">${s}</text>`;
 
 /* ---------- objets, centrés sur 0,0, environ 100 x 100 ---------- */
 export const O = {
@@ -62,7 +63,7 @@ export const classeur = ({ x = 0, y = 0, w = 290, dh = 118, labels = ['Clients',
 };
 const feuille = i => p('M-44 -58h72l16 16v96h-88z', W, `stroke="${N}" stroke-width="2.500"`) + p('M28 -58v16h16', M, `stroke="${N}" stroke-width="2.500"`) + (i === 1 ? r(-34, -46, 40, 9, C, 2) + [-28, -18, -8, 2, 12].map((y, k) => ln(-34, y, [32, 26, 30, 14, 28][k], y)).join('') : i === 2 ? r(-34, -46, 22, 22, M, 2) + c(-23, -38, 4.500, N) + p('M-32 -25c0 -10 18 -10 18 0z', N) + ln(-4, -42, 18, -42, N) + [-14, -4, 6].map(y => ln(-34, y, 30, y)).join('') : r(-34, -46, 60, 12, B, 2) + [-24, -14, -4].map(y => r(-34, y - 4, 7, 7, W, 1.500, st(C, 2)) + ln(-20, y, 28, y)).join(''));
 
-export const svg = (vb, body, o = {}) => `<svg viewBox="${vb}" ${o.label ? `role="img" aria-label="${o.label}"` : 'aria-hidden="true"'} class="${o.cls || 'ill'}" font-family="Archivo, Arial, sans-serif" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+export const svg = (vb, body, o = {}) => `<svg viewBox="${vb}" ${o.label ? `role="img" aria-label="${o.label}"` : 'aria-hidden="true"'} class="${o.cls || 'ill'}" font-family="Instrument Sans, Arial, sans-serif" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
 /* ---------- scènes des guides et des outils (400 x 300) ---------- */
 const sol = (y = 262) => ln(24, y, 376, y, N, 3);

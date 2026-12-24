@@ -13,6 +13,8 @@ python3 -m http.server 8000   # puis http://localhost:8000
 - `js/data.js` : sources, durées, 51 traitements types, 41 outils, 33 métiers, mesures. `js/doc.js` : modèle, politique, mentions, plan d'actions, PDF, CSV.
 - `js/creer.js` (questionnaire), `js/outils.js` (test, durées, mention, retrouver), `js/exemple.js`, `js/site.js` (animations).
 - `tools/` : `build.mjs` assemble `pages.mjs`, `guides.mjs` et les dessins de `illus.mjs`. Ne pas modifier les .html à la main.
+- `tools/og.py` : refait og.png (1200 x 630) après un changement de titre, de police ou de dessin (`python3 tools/og.py`, Playwright requis).
+- Police : Instrument Sans (licence OFL), auto-hébergée dans `assets/fonts`. Chasse étroite (80 %) pour les étiquettes, normale ailleurs.
 - `kit/` : moteur commun (questionnaire, PDF, paiement). `functions/` : paiement Stripe pour Cloudflare Pages.
 
 ## Veille juridique à faire
