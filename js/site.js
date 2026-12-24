@@ -4,6 +4,9 @@
   const { $, $$, calm } = K, lerp = (a, b, t) => a + (b - a) * t, clamp = x => Math.max(0, Math.min(1, x)), doux = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const visible = (el, f) => 'IntersectionObserver' in window ? new IntersectionObserver(e => f(e[0].isIntersecting), { threshold: .05 }).observe(el) : f(true);
 
+  /* espaces insécables dans les textes créés par script */
+  K.insecables = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.data.replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/ (\d)/g, (m, d, i, s) => /\d$/.test(s.slice(0, i)) ? '\u00a0' + d : m); if (t !== n.data) n.data = t; } };
+
   /* ---------- accueil : la page se compose, puis part dans le tiroir ---------- */
   const scene = $('[data-scene]');
   if (scene) {
@@ -19,12 +22,13 @@
   const zone = $('[data-range]');
   if (zone && !calm) {
     const obs = $$('.ob', zone).map(e => ({ e, x: +e.dataset.x, y: +e.dataset.y, r: +e.dataset.r, t: +e.dataset.t, s: +e.dataset.s, n: +e.dataset.n })), tr = $$('.tr', zone).map(e => ({ f: $('.tr-f', e), n: $('.tr-n', e), c: $('.tr-c', e), m: e.transform.baseVal.getItem(0).matrix })), et = $$('.etapes li', zone), grand = matchMedia('(min-width:901px) and (min-height:620px)'); let vus = [], etape = -1;
-    const D = .2, S = n => .2 + n * .043;
+    const D = .19, S = n => .17 + n * .042, fd = $('.fin-d', zone);
     const pose = p => {
       zone.style.setProperty('--p', p.toFixed(4)); const nb = tr.map(() => 0), ouv = tr.map(() => 0);
       obs.forEach(o => { const q = clamp((p - S(o.n)) / D), m = tr[o.t].m, cx = m.e + 230, cy = m.f + 4, k = doux(clamp(q / .8)), z = clamp((q - .8) / .2), arc = Math.sin(k * Math.PI) * -70, x = lerp(o.x, cx, k), y = lerp(o.y, cy - 34, k) + arc + z * 46, s = lerp(o.s, .5, k) * (1 - z * .25); o.e.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${lerp(o.r, 0, k).toFixed(1)}) scale(${s.toFixed(3)})`); o.e.style.opacity = (1 - z).toFixed(2); if (q >= 1) nb[o.t]++; if (q > .3 && q < 1) ouv[o.t] = Math.max(ouv[o.t], q > .95 ? .4 : 1); });
       tr.forEach((d, i) => { d.f.style.transform = `translate(${-14 * ouv[i]}px,${22 * ouv[i]}px)`; if (vus[i] !== nb[i]) { if (vus[i] != null && nb[i] > vus[i]) d.c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 320 }); vus[i] = nb[i]; d.n.textContent = nb[i]; } });
-      const e = p < .16 ? 0 : p < .32 ? 1 : p < .9 ? 2 : 3; if (e !== etape) { etape = e; et.forEach((l, i) => l.classList.toggle('la', i === e)); }
+      const a = clamp((p - .84) / .1), k = 1 - Math.pow(1 - a, 3); fd.style.opacity = k.toFixed(2); fd.setAttribute('transform', `translate(255 ${(414 + (1 - k) * 90).toFixed(1)}) rotate(${((1 - k) * -9).toFixed(1)}) scale(${(.8 + .2 * k).toFixed(3)})`);
+      const e = p < .14 ? 0 : p < .3 ? 1 : p < .85 ? 2 : 3; if (e !== etape) { etape = e; et.forEach((l, i) => l.classList.toggle('la', i === e)); }
     };
     tr.forEach(d => { d.f.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; d.c.style.transformBox = 'fill-box'; d.c.style.transformOrigin = 'center'; });
     let tick = 0, joue = false; const lire = () => { tick = 0; if (!grand.matches) return; const q = zone.getBoundingClientRect(); if (q.bottom < -200 || q.top > innerHeight + 200) return; pose(clamp(-q.top / (q.height - innerHeight))); };

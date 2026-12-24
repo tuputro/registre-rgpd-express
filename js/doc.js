@@ -15,7 +15,7 @@ const url = s => { s = String(s || '').trim().replace(/^https?:\/\//i, '').repla
 
 /* ---------- valeurs de départ selon le métier ---------- */
 R.prefill = id => { const x = R.metier(id); return x ? { trait: x.trait.slice(), outils: x.outils.slice() } : { trait: [], outils: [] }; };
-R.vide = () => ({ metier: '', ent: {}, resp: '', fonction: '', mail: '', tel: '', site: '', sal: 0, dpo: false, trait: [], outils: [], det: {}, video: {}, canaux: [], cible: '', cookies: '', groupe: false, gros: false, mesures: [], orga: [], durees: {}, date: '' });
+R.vide = () => ({ metier: '', ent: {}, resp: '', fonction: '', mail: '', tel: '', site: '', sal: 0, dpo: false, trait: [], outils: [], det: {}, video: {}, groupe: false, gros: false, mesures: [], orga: [], durees: {} });
 
 /* un incident plausible par métier : sert d'exemple dans la procédure des 72 heures */
 const INC = {
@@ -43,7 +43,8 @@ R.regle = (jour = new Date().toISOString().slice(0, 10)) => {
 const propre = s => { const T = (x, n = 120) => x == null || typeof x === 'object' ? '' : String(x).slice(0, n), O = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, A = x => Array.isArray(x) ? x.filter(y => typeof y === 'string') : []; const r = Object.assign({}, s), e = O(s.ent), v = O(s.video), d = O(s.det); ['trait', 'outils', 'canaux', 'mesures', 'orga'].forEach(k => { r[k] = A(s[k]); }); ['metier', 'resp', 'fonction', 'mail', 'tel', 'site', 'cible', 'cookies', 'date', 'dpoNom', 'dpoMail'].forEach(k => { r[k] = T(s[k]); }); r.ent = {}; ['nom', 'siret', 'adresse', 'cp', 'ville'].forEach(k => { r.ent[k] = T(e[k]); }); r.sal = Math.min(249, Math.max(0, Math.floor(+s.sal) || 0)); r.video = { nb: Math.max(0, Math.floor(+v.nb) || 0), jours: Math.max(0, Math.floor(+v.jours) || 0), zones: T(v.zones), public: v.public, autor: T(v.autor), ref: T(v.ref, 60), affiche: v.affiche === true }; r.det = {}; Object.keys(d).forEach(k => { const x = O(d[k]); r.det[k] = { nom: T(x.nom, 60), lieu: ['ue', 'hors', 'nsp'].includes(x.lieu) ? x.lieu : '' }; }); r.durees = {}; Object.entries(O(s.durees)).forEach(([k, x]) => { r.durees[k] = T(x, 90); }); if (!/^\d{4}-\d\d-\d\d$/.test(r.date) || isNaN(new Date(r.date))) r.date = ''; return r; };
 /* ---------- modèle ---------- */
 R.modele = s0 => {
-  const s = propre(Object.assign(R.vide(), s0 || {})), e = s.ent, me = R.metier(s.metier) || R.metier('autre'), sal = Math.max(0, +s.sal || 0);
+  const s = propre(Object.assign(R.vide(), s0 || {})), e = s.ent; if (!s.cookies) s.cookies = has(s.trait, 'audience') ? 'stats' : 'aucun'; if (s.cookies !== 'aucun' && has(s.trait, 'site') && !has(s.trait, 'audience')) s.trait = s.trait.concat('audience'); if (s.cookies === 'aucun') s.trait = s.trait.filter(x => x !== 'audience');
+  const me = R.metier(s.metier) || R.metier('autre'), sal = Math.max(0, +s.sal || 0);
   const ids = Object.keys(R.T).filter(k => { const t = R.T[k]; return t.always || (t.auto ? sal > 0 : has(s.trait, k)); });
   const ordre = Object.keys(R.tiroirs), det = s.det || {};
   const outils = (s.outils || []).filter(k => R.outils[k]).map(k => { const o = R.outils[k], d = det[k] || {}; return { id: k, o, nom: (d.nom || '').trim(), lieu: d.lieu || (o.r === 'int' ? 'ue' : 'nsp'), aff: (d.nom || '').trim() || o.nom }; });
@@ -98,7 +99,7 @@ R.politique = m => {
   if (st.length) { P('Pour travailler, nous faisons appel à des prestataires. Ils n’utilisent vos données que pour le service rendu, sauf ceux qui répondent eux-mêmes de leur propre fichier (banque, réseau social, transporteur, plateforme) :'); L(st.map(o => o.nom ? `${o.nom} (${low(o.o.nom)})` : o.o.nom)); }
   H('Vos données sortent-elles de l’Union européenne ?');
   const h = st.filter(o => o.lieu === 'hors'), n = st.filter(o => o.lieu === 'nsp');
-  P(h.length ? `Oui, pour ces services : ${liste(h.map(o => o.aff))}. Le transfert s’appuie sur une décision de la Commission européenne qui reconnaît le niveau de protection du pays ou du prestataire, ou sur des clauses contractuelles types. Vous pouvez nous en demander une copie.` : n.length ? `Nous privilégions des prestataires établis dans l’Union européenne. [À compléter avant publication : vérifier le lieu de stockage de ${liste(n.map(o => o.aff))}.]` : st.length ? 'Non. Les prestataires cités plus haut stockent vos données dans l’Union européenne.' : 'Non.');
+  P(h.length ? `Oui, pour ces services : ${liste(h.map(ou))}. Le transfert s’appuie sur une décision de la Commission européenne qui reconnaît le niveau de protection du pays ou du prestataire, ou sur des clauses contractuelles types. Vous pouvez nous en demander une copie.` : n.length ? `Nous privilégions des prestataires établis dans l’Union européenne. [À compléter avant publication : vérifier où sont stockées les données chez ces prestataires : ${liste(n.map(o => o.nom || low(o.o.nom)))}.]` : st.length ? 'Non. Les prestataires cités plus haut stockent vos données dans l’Union européenne.' : 'Non.');
   if (m.a('site')) {
     H('Cookies'); const c = m.s.cookies;
     if (c === 'pub') P('Notre site utilise des cookies pour mesurer sa fréquentation et mesurer ou cibler la publicité. Ils ne se déclenchent qu’après votre accord. Refuser est aussi simple qu’accepter, et votre choix vaut 6 mois. Vous pouvez le changer à tout moment par le lien « Gérer mes cookies » en bas de page.');
@@ -116,7 +117,7 @@ R.politique = m => {
 };
 const e4 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 R.politiqueHTML = m => { const b = R.politique(m).map(x => x.t === 'h' ? `<h2>${e4(x.s)}</h2>` : x.t === 'p' ? `<p>${e4(x.s)}</p>` : x.t === 'l' ? `<ul>\n${x.i.map(i => `<li>${e4(i)}</li>`).join('\n')}\n</ul>` : `<table>\n<thead><tr>${x.head.map(i => `<th scope="col">${e4(i)}</th>`).join('')}</tr></thead>\n<tbody>\n${x.rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${e4(x.head[i])}">${e4(c)}</td>`).join('')}</tr>`).join('\n')}\n</tbody>\n</table>`).join('\n'); return `<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Politique de confidentialité, ${e4(m.nom)}</title>\n<style>\nbody{margin:0 auto;padding:2rem 1.2rem 4rem;max-width:46rem;font:1.05rem/1.6 system-ui,sans-serif;color:#1c2333}\nh1{line-height:1.15}h2{margin-top:2.2rem;line-height:1.25}\ntable{width:100%;border-collapse:collapse}th,td{padding:.6rem .7rem;border-bottom:1px solid #cdd4e2;text-align:left;vertical-align:top}\n@media(max-width:560px){thead{display:none}tr,td{display:block}td{border:0;padding:.2rem 0}td::before{content:attr(data-l) " : ";font-weight:600}tr{padding:.8rem 0;border-bottom:1px solid #cdd4e2}}\n</style>\n</head>\n<body>\n<h1>Politique de confidentialité</h1>\n${b}\n</body>\n</html>\n`; };
-R.politiqueTexte = m => 'POLITIQUE DE CONFIDENTIALITÉ\n\n' + R.politique(m).map(x => x.t === 'h' ? `\n${x.s}\n` : x.t === 'p' ? x.s + '\n' : x.t === 'l' ? x.i.map(i => '- ' + i).join('\n') + '\n' : x.rows.map(r => `- ${r[0]}\n  Autorisation : ${r[1]}\n  Durée : ${r[2]}`).join('\n') + '\n').join('\n').replace(/\n{3,}/g, '\n\n');
+R.politiqueTexte = m => 'POLITIQUE DE CONFIDENTIALITÉ\n\n' + R.politique(m).map(x => x.t === 'h' ? `\n${x.s}\n` : x.t === 'p' ? x.s + '\n' : x.t === 'l' ? x.i.map(i => '- ' + i).join('\n') + '\n' : x.rows.map(r => `- ${r[0]}\n` + r.slice(1).map((c, i) => `  ${x.head[i + 1]} : ${c}`).join('\n')).join('\n') + '\n').join('\n').replace(/\n{3,}/g, '\n\n');
 
 /* ---------- mentions prêtes à recopier ---------- */
 R.mention = (m, o) => { const fin = m.lienPol ? `En savoir plus : ${m.lienPol}.` : 'Notre politique de confidentialité complète est disponible sur demande.'; return [`${m.nom} utilise ces informations pour ${o.but}.`, o.base ? `Ce qui nous y autorise : ${o.base}.` : '', o.oblig || '', `Elles sont lues par ${o.dest || 'la personne qui vous répond'}${o.st ? ` et par ${o.st}` : ''}.`, `Durée de conservation : ${low(o.dur)}.`, `Vous pouvez demander à voir, corriger ou effacer vos données, ou vous opposer à leur usage, ${m.ecrire}. Vous pouvez aussi saisir la CNIL (cnil.fr).`, fin].filter(Boolean).join(' '); };
@@ -156,7 +157,7 @@ R.mentions = m => {
 
 /* ---------- plan d'actions ---------- */
 R.actions = m => {
-  const A = [], s = m.s, v = s.video || {}, add = (p, t, w, r) => A.push({ p, t, w, r }), noms = a => { const n = [...new Set(a.map(o => o.aff))]; return n.length > 7 ? n.slice(0, 6).join(', ') + ` et ${n.length - 6} autres` : liste(n); };
+  const A = [], s = m.s, v = s.video || {}, add = (p, t, w, r) => A.push({ p, t, w, r }), noms = a => { const n = [...new Set(a.map(ou))]; return n.length > 7 ? n.slice(0, 6).join(', ') + ` et ${n.length - 6} autres` : liste(n); };
   if (!m.org('politique')) add(1, m.a('site') ? 'Publier la politique de confidentialité sur le site, avec un lien en bas de chaque page.' : 'Imprimer la politique de confidentialité et la garder à l’accueil pour toute personne qui la demande.', 'Les personnes doivent savoir ce que deviennent leurs données.', 'politique');
   if (!m.org('mentions')) add(1, 'Recopier les mentions sur vos formulaires, fiches et bons.', 'L’information se donne au moment où l’on demande les données.', 'mentions');
   if (m.sal > 0) add(1, 'Remettre la note d’information à chaque salarié et garder la feuille signée.', 'Vos salariés ont les mêmes droits que vos clients.', 'equipe');
@@ -199,7 +200,7 @@ R.csv = m => {
   return '\ufeff' + [['Responsable', m.nom], ['Contact', m.contact], [], H, ...rows].map(r => r.map(q).join(';')).join('\r\n') + '\r\n';
 };
 const APRES = { facultatif: 'Facultatif', examiner: 'À examiner (risque élevé possible)', garder: 'À garder' };
-const hors = t => t.lieuHors.length ? 'Oui : ' + liste(t.lieuHors.map(o => o.aff)) : t.lieuNsp.length ? 'À vérifier : ' + liste(t.lieuNsp.map(o => o.aff)) : 'Non';
+const ou = o => o.nom || low(o.o.nom), hors = t => t.lieuHors.length ? 'Oui : ' + liste(t.lieuHors.map(ou)) : t.lieuNsp.length ? 'À vérifier : ' + liste(t.lieuNsp.map(ou)) : 'Non';
 const secu = m => { const f = m.mes.filter(x => m.fait(x.id)); return f.length ? f.map(x => x.reg).join(' ; ') : 'À mettre en place : voir le plan d’actions'; };
 R.hors = hors;
 
@@ -452,7 +453,7 @@ function affiche(d, m) {
   if (pub) { yy += 6; put('Code de la sécurité intérieure, articles L251-1 et suivants. Règlement général sur la protection des données.', { size: 8.5, color: TH.muted }); }
 }
 
-R.affichette = (s0, mark) => { const m = s0.T ? s0 : R.modele(s0), d = new (moteur())({ title: `Affichette caméras, ${m.nom}`, author: m.nom, watermark: mark, theme: TH }); affiche(d, m); d.pages.shift(); return d; };
+R.affichette = (s0, mark) => { const m = s0.T ? s0 : R.modele(s0), d = new (moteur())({ title: `Affichette caméras, ${m.nom}`, author: m.nom, watermark: mark, theme: TH }); d.sec = {}; affiche(d, m); d.pages.shift(); return d; };
 
 /* ---------- exemple fictif complet ---------- */
 R.exemple = () => ({
