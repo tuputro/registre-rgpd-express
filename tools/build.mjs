@@ -7,6 +7,8 @@ globalThis.Doc = req(root + '/kit/pdf.js'); globalThis.RGPD = req(root + '/js/da
 const esc = s => String(s).replace(/&(?!\w+;|#)/g, '&amp;').replace(/"/g, '&quot;');
 /* espaces insécables, sans toucher aux balises, au style ni aux scripts */
 const nb = h => h.split(/(<(?:script|style)[\s\S]*?<\/(?:script|style)>|<[^>]+>)/).map((x, i) => i % 2 ? x : R.nb(x)).join('');
+/* tableaux comparatifs : chaque case porte le nom de sa colonne, affiché sur téléphone */
+const colonnes = h => h.replace(/<table class="compare"[\s\S]*?<\/table>/g, t => { const H = [...t.matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map(x => x[1].replace(/<[^>]+>/g, '')); return t.replace(/<tr>(<th scope="row">[\s\S]*?)<\/tr>/g, (_, r) => { let i = 0; return '<tr>' + r.replace(/<td/g, () => `<td data-l="${H[++i]}"`) + '</tr>'; }); });
 const titres = h => h.replace(/<h[12][ >][\s\S]*?<\/h[12]>/g, x => x.replace(/>([^<]+)</g, (_, t) => '>' + t.replace(/([\p{L}’]+-(?:il|elle|on|vous|nous))(?![\p{L}-])/gu, '<span class="nw">$1</span>') + '<'));
 const lien = s => s.replace(/\{\{(\w+)\|([^}]+)\}\}/g, (_, k, t) => { if (!R.src[k]) throw new Error('source inconnue ' + k); return `<a href="${R.src[k].u}" rel="noopener">${t}</a>`; });
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
@@ -49,7 +51,7 @@ for (const g of guides) {
 <aside class="cote"><nav aria-label="Dans ce guide" data-somm><h2>Dans ce guide</h2><ul>${h2.map(([id, x]) => `<li><a href="#${id}">${x}</a></li>`).join('')}</ul></nav><div class="encart cobalt"><p>Registre, politique, mentions et procédures, rédigés selon votre métier. Vous voyez tout avant de payer.</p><a class="k-btn beurre" href="creer.html">Commencer mon dossier</a></div><nav aria-label="À lire aussi"><h2>À lire aussi</h2><ul>${voir.map(v => `<li><a href="${v.f}.html">${v.h1}</a></li>`).join('')}</ul></nav></aside></div>`,
     ld: [{ '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: g.d, inLanguage: 'fr', datePublished: R.maj, dateModified: R.maj, author: { '@type': 'Organization', name: 'Registre RGPD Express' }, publisher: { '@type': 'Organization', name: 'Registre RGPD Express' } }, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: g.h1, acceptedAnswer: { '@type': 'Answer', text: g.rep.replace(/\{\{\w+\|([^}]+)\}\}/g, '$1') } }] }] });
 }
-for (const p of out) { if (p.f !== 'index' && !p.sansFin && !/^(mentions-legales|cgv|confidentialite|retrouver)$/.test(p.f)) p.corps += final('Votre dossier, prêt à relire', 'Choisissez votre métier et regardez les pages se remplir. Vous décidez à&nbsp;la&nbsp;fin.'); fs.writeFileSync(p.f + '.html', titres(page(p))); }
+for (const p of out) { if (p.f !== 'index' && !p.sansFin && !/^(mentions-legales|cgv|confidentialite|retrouver)$/.test(p.f)) p.corps += final('Votre dossier, prêt à relire', 'Choisissez votre métier et regardez les pages se remplir. Vous décidez à&nbsp;la&nbsp;fin.'); fs.writeFileSync(p.f + '.html', titres(colonnes(page(p)))); }
 fs.writeFileSync('favicon.svg', favicon); fs.writeFileSync('robots.txt', 'User-agent: *\nDisallow: /\n');
 
 /* vraies pages du dossier d'exemple, en SVG */
