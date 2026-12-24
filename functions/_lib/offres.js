@@ -1,3 +1,3 @@
 /* Doit rester identique aux offres de config.js */
-export const MARQUE = 'Démo';
-export const OFFRES = { complet: { nom: 'Document complet', prix: 49, jours: 365 } };
+export const MARQUE = 'Registre RGPD Express';
+export const OFFRES = { complet: { nom: 'Dossier RGPD complet', prix: 59, jours: 365 } };
