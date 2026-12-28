@@ -32,7 +32,7 @@ const page = p => nb(`<!doctype html>
 <style>@view-transition{navigation:auto}</style>
 <meta property="og:type" content="${p.article ? 'article' : 'website'}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Registre RGPD Express"><meta property="og:title" content="${esc(p.t)}"><meta property="og:description" content="${esc(p.d)}"><meta property="og:image" content="og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/fonts/fonts.css"><link rel="stylesheet" href="kit/kit.css"><link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="assets/fonts/fonts.css"><script src="kit/avant.js"></script><link rel="stylesheet" href="kit/kit.css"><link rel="stylesheet" href="css/site.css">
 ${(p.ld || []).map(l => `<script type="application/ld+json">${JSON.stringify(l).replace(/</g, '\\u003c')}</script>`).join('\n')}</head>
 <body data-page="${p.f}">
 ${haut(p)}

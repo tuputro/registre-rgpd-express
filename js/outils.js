@@ -1,7 +1,7 @@
 /* outils.js — test, recherche des durées, générateur de mention, page « Retrouver mon achat ». */
 (function () {
   'use strict';
-  const { $, $$, h, calm } = K, page = document.body.dataset.page, glisse = (e, x = 24) => { if (!calm) e.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+  const { $, $$, h, calm } = K, page = document.body.dataset.page, glisse = (e, x = 12) => { if (!calm) e.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' }); };
 
   if (page === 'test-rgpd') {
     const Q = [
